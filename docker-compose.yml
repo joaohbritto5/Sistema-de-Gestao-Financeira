@@ -1,0 +1,31 @@
+services:
+    # SERVIÇO 1: O Banco de Dados (igual fizemos antes)
+    db:
+        image: postgres:15-alpine
+        ports:
+            - "5432:5432"
+        environment:
+            POSTGRES_USER: root
+            POSTGRES_PASSWORD: 123
+            POSTGRES_DB: meu_banco
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+
+    # SERVIÇO 2: O seu Back-end (NestJS)
+    api:
+        build:
+            context: ./back-end # <--- AQUI ESTÁ O SEGREDO: Aponta para a pasta
+            dockerfile: Dockerfile
+        ports:
+            - "3000:3000"
+        depends_on:
+            - db # Só liga a API depois que o banco ligar
+        environment:
+            # IMPORTANTE: Dentro do Docker, o host não é 'localhost', é o nome do serviço 'db'
+            DATABASE_URL: "postgresql://root:123@db:5432/meu_banco?schema=public"
+        volumes:
+            - ./back-end:/usr/src/app # Sincroniza seus arquivos locais com o container (Hot reload)
+            - /usr/src/app/node_modules
+
+volumes:
+    postgres_data:
