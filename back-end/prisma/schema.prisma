@@ -6,8 +6,76 @@ datasource db {
   provider = "postgresql"
 }
 
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum Frequency {
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
 model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String   
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions      Transaction[]
+  fixedTransactions FixedTransaction[]
+  categories        Category[]
+}
+
+model Category {
+  id     String          @id @default(uuid())
+  name   String          @db.VarChar(50)
+  icon   String?         
+  type   TransactionType 
+  userId String
+  
+  user              User               @relation(fields: [userId], references: [id])
+  transactions      Transaction[]
+  fixedTransactions FixedTransaction[]
+
+  @@unique([name, userId]) 
+}
+
+model Transaction {
+  id          String          @id @default(uuid())
+  description String
+  amount      Decimal         @db.Decimal(10, 2) 
+  date        DateTime        
+  type        TransactionType
+  isPaid      Boolean         @default(true)
+  
+  categoryId  String?
+  category    Category?       @relation(fields: [categoryId], references: [id])
+  
+  userId      String
+  user        User            @relation(fields: [userId], references: [id])
+
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model FixedTransaction {
+  id          String          @id @default(uuid())
+  description String
+  amount      Decimal         @db.Decimal(10, 2)
+  type        TransactionType
+  frequency   Frequency       
+  dayOfCharge Int             
+  
+  startDate   DateTime        @default(now())
+  lastGenerated DateTime?     
+  
+  categoryId  String?
+  category    Category?       @relation(fields: [categoryId], references: [id])
+
+  userId      String
+  user        User            @relation(fields: [userId], references: [id])
 }
